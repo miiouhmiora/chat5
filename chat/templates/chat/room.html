@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Chat Test</title>
+</head>
+<body>
+    <p>Connecté en tant que : <strong>{{ request.user.username }}</strong> | <a href="{% url 'logout' %}">Se déconnecter</a></p>
+    <h1>Test Chat - Conversation #<span id="conv-id"></span></h1>
+    <div id="messages" style="border:1px solid black; height:300px; overflow-y:scroll; padding:10px;"></div>
+    <input id="message-input" type="text" placeholder="Tape ton message">
+    <button onclick="sendMessage()">Envoyer</button>
+    <script>
+        const conversationId = window.location.pathname.split('/')[2];
+        document.getElementById('conv-id').textContent = conversationId;
+        const socket = new WebSocket('ws://' + window.location.host + '/ws/chat/' + conversationId + '/');
+        socket.onopen = function() {
+            console.log('WebSocket connecté !');
+        };
+        socket.onmessage = function(e) {
+            const data = JSON.parse(e.data);
+            const messagesDiv = document.getElementById('messages');
+            messagesDiv.innerHTML += '<p><strong>' + data.sender + ':</strong> ' + data.message + '</p>';
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        };
+        socket.onclose = function() {
+            console.log('WebSocket déconnecté');
+        };
+        function sendMessage() {
+            const input = document.getElementById('message-input');
+            const message = input.value.trim();
+            if (message === '') return;
+            socket.send(JSON.stringify({ 'message': message }));
+            input.value = '';
+        }
+        document.getElementById('message-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+    </script>
+</body>
+</html>

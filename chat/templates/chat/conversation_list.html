@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Mes Conversations</title>
+</head>
+<body>
+    <p>Connecté en tant que : <strong>{{ request.user.username }}</strong> | <a href="{% url 'logout' %}">Se déconnecter</a></p>
+    <h1>Mes Conversations</h1>
+
+    {% if error %}
+        <p style="color:red;">{{ error }}</p>
+    {% endif %}
+
+    <ul>
+        {% for conv in conversations %}
+            <li>
+                <a href="{% url 'room' conv.id %}">
+                    {% if conv.is_group %}
+                        {{ conv.name|default:"Groupe" }} (#{{ conv.id }})
+                    {% else %}
+                        Conversation avec :
+                        {% for p in conv.participants.all %}
+                            {% if p != request.user %}{{ p.username }}{% endif %}
+                        {% endfor %}
+                        (#{{ conv.id }})
+                    {% endif %}
+                </a>
+            </li>
+        {% empty %}
+            <li>Aucune conversation pour l'instant.</li>
+        {% endfor %}
+    </ul>
+
+    <h2>Démarrer une nouvelle conversation</h2>
+    <form method="post" action="{% url 'start_conversation' %}">
+        {% csrf_token %}
+        <input type="text" name="username" placeholder="Nom d'utilisateur" required>
+        <button type="submit">Discuter</button>
+    </form>
+</body>
+</html>
